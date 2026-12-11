@@ -146,3 +146,43 @@ const List<DuaaCategory> duaCategories = [
     ],
   ),
 ];
+
+/// تسجيلات صوتية — أذكار من برنامج رجال الله، تعمل دون إنترنت
+class DuaaAudio {
+  final String title;
+  final String subtitle;
+  final String source;
+  final String asset;
+  final String duration;
+  const DuaaAudio({
+    required this.title,
+    required this.subtitle,
+    required this.source,
+    required this.asset,
+    required this.duration,
+  });
+}
+
+const List<DuaaAudio> duaAudios = [
+  DuaaAudio(
+    title: 'الإسْتِغْفَار الجماعي',
+    subtitle: 'من برنامج رجال الله',
+    source: ':@Hassen_Al_hadi قناة',
+    asset: 'assets/duas/istighfar.m4a',
+    duration: '١٠:٤١',
+  ),
+  DuaaAudio(
+    title: 'التَّسْبِيح الجماعي',
+    subtitle: 'من برنامج رجال الله',
+    source: ':@Hassen_Al_hadi قناة',
+    asset: 'assets/duas/tasbih.m4a',
+    duration: '٩:٢١',
+  ),
+  DuaaAudio(
+    title: 'وَسَبِّحُوهُ بُكْرَةً وَأَصِيلاً',
+    subtitle: 'أذكار الصباح والمساء — برنامج رجال الله',
+    source: ':@Hassen_Al_hadi قناة',
+    asset: 'assets/duas/subh.m4a',
+    duration: '٩:٠٣',
+  ),
+];
