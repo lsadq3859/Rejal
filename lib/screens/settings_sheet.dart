@@ -137,6 +137,17 @@ class _SettingsSheet extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ...buildQuickActionRows(context),
+          const SizedBox(height: 18),
+          Center(
+            child: Text(
+              AppConfig.credits,
+              textAlign: TextAlign.center,
+              style: AppText.small.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.greenDark,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -279,8 +290,8 @@ void showAboutDialog(BuildContext context) {
             style: AppText.sub,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'جميع الحقوق محفوظة © ٢٠٢٦',
+          Text(
+            '${AppConfig.credits}\nجميع الحقوق محفوظة © ٢٠٢٦',
             textAlign: TextAlign.center,
             style: AppText.small,
           ),

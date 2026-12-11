@@ -4,6 +4,9 @@ class AppConfig {
   static const appVersion = 'v3.1.0';
   static const developerName = 'محمد صديق المنشاوي';
 
+  /// الإعداد والتطوير
+  static const credits = 'إعداد وتطوير صادق الظاهري';
+
   /// بريد الدعم (يُستخدم في «الإبلاغ عن مشكل»)
   static const contactEmail = 'support@example.com';
 

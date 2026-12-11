@@ -8,6 +8,7 @@ import '../utils.dart';
 import '../widgets/library_card.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/ornament.dart';
+import 'duaa_screen.dart';
 import 'favorites_screen.dart';
 import 'downloads_screen.dart';
 import 'player_screen.dart';
@@ -45,6 +46,10 @@ class HomeScreen extends StatelessWidget {
               onResume: () => _resume(context),
               lastLabel:
                   'سورة ${surahs[lastSurah - 1].name} ${formatDuration(lastPos)}',
+            ),
+            const SizedBox(height: 22),
+            _DuaaBanner(
+              onTap: () => _open(context, const DuaaScreen()),
             ),
             const SizedBox(height: 26),
             Text(
@@ -128,6 +133,90 @@ class HomeScreen extends StatelessWidget {
           }
           return const MiniPlayer();
         },
+      ),
+    );
+  }
+}
+
+/// بانر «الأدعية» بعرض كامل فوق المكتبة
+class _DuaaBanner extends StatelessWidget {
+  final VoidCallback onTap;
+  const _DuaaBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9F0EA),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [AppColors.cardShadow],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: AppColors.green,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.format_quote,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'الأدعية والأذكار',
+                        textAlign: TextAlign.right,
+                        style: AppText.rowTitle,
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'الافتتاح، رمضان، العيد، والأيام — دون إنترنت',
+                        textAlign: TextAlign.right,
+                        style: AppText.small,
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.green.withOpacity(0.35),
+                    ),
+                  ),
+                  child: const Text(
+                    'افتح',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.title,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
