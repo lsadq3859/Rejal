@@ -33,3 +33,35 @@ jobs:
           name: quran_app-apk
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
+
+  # ---------- تطبيق زوامل الليث (مجلد layth/) ----------
+  build_layth:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        working-directory: layth
+        run: flutter pub get
+
+      - name: Build release APK
+        working-directory: layth
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: layth-apk
+          path: layth/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
