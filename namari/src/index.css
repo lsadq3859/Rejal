@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/* ============ الخطوط المضمّنة (تعمل دون إنترنت) ============ */
+@font-face {
+  font-family: "Amiri";
+  src: url("/fonts/Amiri-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Amiri";
+  src: url("/fonts/Amiri-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("/fonts/Tajawal-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("/fonts/Tajawal-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("/fonts/Tajawal-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ArefRuqaa";
+  src: url("/fonts/ArefRuqaa-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ArefRuqaa";
+  src: url("/fonts/ArefRuqaa-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ============ هوية «محراب ليلي»: كحلي عميق ولمسات ذهبية ============ */
+:root {
+  --bg-canvas: #0e1b2c;
+  --bg-surface: #16263a;
+  --bg-elevated: #1b2e45;
+  --bg-subtle: rgba(201, 162, 39, 0.07);
+  --text-primary: #f2ead8;
+  --text-secondary: #9fb0c4;
+  --text-muted: #7c8da3;
+  --accent-gold: #c9a227;
+  --accent-gold-bright: #e3c766;
+  --accent-gold-ink: #0e1b2c;
+  --border-hairline: rgba(201, 162, 39, 0.16);
+  --border-strong: rgba(201, 162, 39, 0.34);
+}
+
+:root[data-theme="parchment"] {
+  --bg-canvas: #f8f3e9;
+  --bg-surface: #fffdf8;
+  --bg-elevated: #f1e9da;
+  --bg-subtle: rgba(138, 96, 24, 0.06);
+  --text-primary: #1a1612;
+  --text-secondary: #4e453b;
+  --text-muted: #766a5c;
+  --accent-gold: #8c6218;
+  --accent-gold-bright: #a67622;
+  --accent-gold-ink: #fffdf8;
+  --border-hairline: rgba(138, 96, 24, 0.16);
+  --border-strong: rgba(138, 96, 24, 0.36);
+}
+
+@layer base {
+  html {
+    direction: rtl;
+    font-family: "Tajawal", system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+
+  /* لمسة أنعم: أزرار وحقول بزوايا مستديرة */
+  button,
+  input,
+  textarea,
+  select {
+    border-radius: 12px;
+  }
+}
+
+/* قصيدة: أميري الكلاسيكي — عناوين: الرقعة الذهبية */
+.font-poem {
+  font-family: "Amiri", "Traditional Arabic", serif;
+}
+
+.font-display {
+  font-family: "ArefRuqaa", "Amiri", serif;
+}
+
+.font-ui {
+  font-family: "Tajawal", system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
