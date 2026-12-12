@@ -77,6 +77,7 @@ class PlayerService extends ChangeNotifier {
         ),
         initialPosition: startAt,
       );
+      notifyListeners(); // تحديث الاسم بعد جهوزية الصوت الجديدة
       await _player.play();
       await PrefsService.saveLast(number, startAt.inMilliseconds);
     } catch (e) {
