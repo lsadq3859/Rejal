@@ -58,24 +58,31 @@ class MiniPlayer extends StatelessWidget {
                   },
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'سورة ${surah.name}',
-                        textAlign: TextAlign.right,
-                        style: AppText.rowTitle,
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'الشيخ محمد صديق المنشاوي',
-                        textAlign: TextAlign.right,
-                        style: AppText.small,
-                      ),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ListenableBuilder(
+                          listenable: player,
+                          builder: (context, _) {
+                            final n = player.surah;
+                            final s = n == null ? surah : surahs[n - 1];
+                            return Text(
+                              'سورة ${s.name}',
+                              textAlign: TextAlign.right,
+                              style: AppText.rowTitle,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'الشيخ محمد صديق المنشاوي',
+                          textAlign: TextAlign.right,
+                          style: AppText.small,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const Icon(
                   Icons.keyboard_arrow_up,
                   color: AppColors.subtitle,

@@ -7,7 +7,6 @@ import '../theme/app_theme.dart';
 import '../utils.dart';
 import '../widgets/library_card.dart';
 import '../widgets/mini_player.dart';
-import '../widgets/ornament.dart';
 import 'duaa_screen.dart';
 import 'favorites_screen.dart';
 import 'downloads_screen.dart';
@@ -75,15 +74,15 @@ class HomeScreen extends StatelessWidget {
                 LibraryCard(
                   title: 'القرآن الكريم بجودة ممتازة',
                   subtitle: 'الشيخ محمد صديق المنشاوي',
-                  color: const Color(0xFFDCEBF6),
-                  accent: const Color(0xFF4E93C6),
+                  color: const Color(0xFF16304A),
+                  accent: const Color(0xFF6FB3E0),
                   icon: Icons.music_note,
                   onTap: () => _open(context, const SurahListScreen()),
                 ),
                 LibraryCard(
                   title: 'القرآن الكريم بدون إنترنت',
                   subtitle: 'الشيخ محمد صديق المنشاوي',
-                  color: const Color(0xFFF7EFD8),
+                  color: const Color(0xFF2B2413),
                   accent: const Color(0xFFC9A227),
                   icon: Icons.library_music,
                   onTap: () => _open(context, const DownloadsScreen()),
@@ -91,31 +90,31 @@ class HomeScreen extends StatelessWidget {
                 LibraryCard(
                   title: 'المفضلة',
                   subtitle: 'الشيخ محمد صديق المنشاوي',
-                  color: const Color(0xFFF8E3E9),
-                  accent: const Color(0xFFC6718D),
+                  color: const Color(0xFF2C1B22),
+                  accent: const Color(0xFFE38FA8),
                   icon: Icons.star,
                   onTap: () => _open(context, const FavoritesScreen()),
                 ),
                 LibraryCard(
                   title: 'تحميلاتي',
                   subtitle: 'الشيخ محمد صديق المنشاوي',
-                  color: const Color(0xFFE4F0DF),
-                  accent: const Color(0xFF5E9B5E),
+                  color: const Color(0xFF17301F),
+                  accent: const Color(0xFF7FC98F),
                   icon: Icons.download,
                   onTap: () => _open(context, const DownloadsScreen()),
                 ),
                 LibraryCard(
                   title: 'أكمل الاستماع',
                   subtitle: 'واصل من حيث توقفت',
-                  color: const Color(0xFFDFF0EC),
-                  accent: const Color(0xFF3FA894),
+                  color: const Color(0xFF14332E),
+                  accent: const Color(0xFF5FC4B2),
                   icon: Icons.star,
                   onTap: () => _resume(context),
                 ),
                 LibraryCard(
                   title: 'فهرس السور',
                   subtitle: '١١٤ سورة كاملة',
-                  color: const Color(0xFFF6EFDF),
+                  color: const Color(0xFF29241C),
                   accent: AppColors.green,
                   icon: Icons.menu_book,
                   onTap: () => _open(context, const SurahListScreen()),
@@ -147,7 +146,7 @@ class _DuaaBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFE9F0EA),
+        color: const Color(0xFF16263A),
         borderRadius: BorderRadius.circular(22),
         boxShadow: const [AppColors.cardShadow],
       ),
@@ -185,7 +184,7 @@ class _DuaaBanner extends StatelessWidget {
                       ),
                       SizedBox(height: 3),
                       Text(
-                        'الافتتاح، رمضان، العيد، والأيام — دون إنترنت',
+                        'تسجيلات أذكار وأدعية — دون إنترنت',
                         textAlign: TextAlign.right,
                         style: AppText.small,
                       ),
@@ -293,7 +292,7 @@ class _LanguagePill extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF1E7A3E),
+                    color: Color(0xFF3E9E5C),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -341,9 +340,6 @@ class _HeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned.fill(
-            child: CustomPaint(painter: StarOrnamentPainter()),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
             child: Row(

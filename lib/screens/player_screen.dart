@@ -6,7 +6,6 @@ import '../services/player_service.dart';
 import '../services/prefs_service.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
-import '../widgets/ornament.dart';
 
 /// شاشة التشغيل الكاملة: تحكّم بالسورة الحالية + تقدّم + تحميل + مفضلة
 class PlayerScreen extends StatefulWidget {
@@ -82,7 +81,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CustomPaint(painter: StarOrnamentPainter()),
                     Center(
                       child: Container(
                         width: 140,

@@ -70,7 +70,7 @@ class FavoritesScreen extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFFA07E1B),
+                                color: Color(0xFFE3C766),
                               ),
                             ),
                           ),
