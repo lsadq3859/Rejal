@@ -27,21 +27,15 @@ class PlayerScreen extends StatelessWidget {
               Container(
                 width: 220,
                 height: 220,
-                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [AppColors.heroStart, AppColors.heroEnd],
-                  ),
                   borderRadius: BorderRadius.circular(32),
                   border: Border.all(color: AppColors.green, width: 2.5),
                   boxShadow: const [AppColors.softShadow],
                 ),
-                child: const Icon(
-                  Icons.music_note,
-                  color: AppColors.greenDark,
-                  size: 84,
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  'assets/issa.jpg',
+                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(height: 22),

@@ -193,9 +193,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? const SizedBox.shrink()
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) =>
-                          _TrackRow(zamil: list[i], list: list, index: i),
+                      itemCount: list.length + 1,
+                      itemBuilder: (context, i) {
+                        if (i == list.length) return const _CreditsFooter();
+                        return _TrackRow(zamil: list[i], list: list, index: i);
+                      },
                     ),
             ),
           ],
@@ -312,6 +314,52 @@ class _TrackRow extends StatelessWidget {
   }
 }
 
+
+/// تذييل: إعداد وتطوير صادق الظاهري
+class _CreditsFooter extends StatelessWidget {
+  const _CreditsFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 10),
+      child: Column(
+        children: [
+          Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  AppColors.green.withOpacity(0.5),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'إعداد وتطوير صادق الظاهري',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.greenDark,
+              fontFamily: 'Tajawal',
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'تطبيق زوامل الليث · ${AppConfig.appVersion}',
+            textAlign: TextAlign.center,
+            style: AppText.small,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   const _Header();
 
@@ -422,25 +470,48 @@ class _HeroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.terracotta.withOpacity(0.4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.terracotta.withOpacity(0.4),
+                        ),
+                      ),
+                      child: const Text(
+                        'المنشد عيسى الليث',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.title,
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'المنشد عيسى الليث',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.title,
-                      fontFamily: 'Tajawal',
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.green,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        '٢٧٣ زاملاً',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0E1B2C),
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -494,38 +565,17 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Container(
-            width: 96,
-            height: 120,
-            alignment: Alignment.center,
+            width: 112,
+            height: 142,
             decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.green, width: 2),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.green, width: 2.5),
+              boxShadow: const [AppColors.softShadow],
             ),
-            child: const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.library_music,
-                    color: AppColors.greenDark, size: 40),
-                SizedBox(height: 8),
-                Text(
-                  '٢٧٣',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.title,
-                    fontFamily: 'Tajawal',
-                  ),
-                ),
-                Text(
-                  'زاملاً',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.subtitle,
-                    fontFamily: 'Tajawal',
-                  ),
-                ),
-              ],
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset(
+              'assets/issa.jpg',
+              fit: BoxFit.cover,
             ),
           ),
         ],

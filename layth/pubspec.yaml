@@ -25,6 +25,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/audio/
+    - assets/issa.jpg
   fonts:
     - family: ArefRuqaa
       fonts:

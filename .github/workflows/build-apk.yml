@@ -65,3 +65,32 @@ jobs:
           name: layth-apk
           path: layth/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
+
+  # ---------- نسخة الويب من تطبيق زوامل الليث (للصور والمعاينة) ----------
+  build_layth_web:
+    needs: build_layth
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: layth
+        run: flutter pub get
+
+      - name: Build web
+        working-directory: layth
+        run: flutter build web --release
+
+      - name: Upload site
+        uses: actions/upload-artifact@v4
+        with:
+          name: layth-web
+          path: layth/build/web/
+          if-no-files-found: error
