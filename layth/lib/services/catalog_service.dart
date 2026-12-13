@@ -47,7 +47,9 @@ class CatalogService {
             m['date'] as String,
             m['asset'] as String,
           );
-        }).where((z) => !z.asset.startsWith('/') || io.fileExists(z.asset)).toList();
+          }).where((z) => !z.asset.startsWith('/') || io.fileExists(z.asset))
+          .where((z) => !_dupOfBuiltin(z.title))
+          .toList();
       }
     } catch (_) {
       _extras = [];
@@ -91,4 +93,12 @@ class CatalogService {
 
   /// الرقم التالي المتاح عند إضافة عنصر جديد
   int reserveN() => _nextN;
+
+  /// حذف أي إضافة مكرّرة لعنوان موجود أصلاً في الأرشيف المدمج
+  static bool _dupOfBuiltin(String t) {
+    if (t.length < 8) return false;
+    return zawamilList.any((b) =>
+        (b.title.length >= 8 || t.length >= 8) &&
+        (b.title.contains(t) || t.contains(b.title)));
+  }
 }

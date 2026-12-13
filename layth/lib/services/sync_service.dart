@@ -94,7 +94,8 @@ class SyncService {
         final url = _toDownloadUrl(parts[2].trim());
         if (title.isEmpty || !url.startsWith('http')) continue;
         if (seen.contains(title)) continue;
-        if (CatalogService.instance.containsTitle(title)) {
+        if (CatalogService.instance.containsTitle(title) ||
+            _similarTitle(title)) {
           seen.add(title);
           continue;
         }
@@ -195,6 +196,20 @@ class SyncService {
   static String _validCat(String c) {
     const allowed = {'جديد', 'قديم', 'حماس', 'ديني', 'مولد'};
     return allowed.contains(c) ? c : 'جديد';
+  }
+
+  /// عنوان مشابه لعنوان موجود في القائمة — يمنع تكرار الزامل نفسه
+  /// بصيغ مختلفة (مثل «بيننا الميدان» و«بيننا الميدان أداء»).
+  static bool _similarTitle(String t) {
+    if (t.length < 8) return false;
+    for (final z in CatalogService.instance.list.value) {
+      final b = z.title;
+      if ((t.length >= 8 || b.length >= 8) &&
+          (t.contains(b) || b.contains(t))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static String _today() {
