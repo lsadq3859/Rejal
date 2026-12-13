@@ -1,11 +1,11 @@
 {
-    "name": "layth_app",
-    "short_name": "layth_app",
+    "name": "صوت الليث",
+    "short_name": "صوت الليث",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0E1B2C",
+    "theme_color": "#0E1B2C",
+    "description": "زوامل المنشد عيسى الليث كاملة وبدون إنترنت — إعداد وتطوير صادق الظاهري.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

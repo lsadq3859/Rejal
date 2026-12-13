@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../data/zawamil.dart';
+import 'catalog_service.dart';
 import 'prefs_service.dart';
 
 /// مشغّل الزوامل — كل الملفات داخل التطبيق وتعمل بدون إنترنت.
@@ -20,7 +21,7 @@ class PlayerService extends ChangeNotifier {
   static final PlayerService instance = PlayerService._();
 
   final AudioPlayer _player = AudioPlayer();
-  List<Zamil> _queue = zawamilList;
+  List<Zamil> _queue = CatalogService.instance.list.value;
   int? _index;
   DateTime _startedAt = DateTime.now();
   Duration _lastSaved = Duration.zero;
@@ -38,8 +39,17 @@ class PlayerService extends ChangeNotifier {
 
   /// تشغيل زامل بالرقم التسلسلي من القائمة الكاملة
   Future<void> playAt(int n, {Duration startAt = Duration.zero}) async {
-    final i = zawamilList.indexWhere((z) => z.n == n);
-    if (i >= 0) await playList(zawamilList, i, startAt: startAt);
+    final all = CatalogService.instance.list.value;
+    final i = all.indexWhere((z) => z.n == n);
+    if (i >= 0) await playList(all, i, startAt: startAt);
+  }
+
+  /// مصدر الصوت: أصل داخل التطبيق، أو ملف مُحمَّل، أو رابط بعيد.
+  AudioSource _sourceOf(Zamil z) {
+    final a = z.asset;
+    if (a.startsWith('http')) return AudioSource.uri(Uri.parse(a), tag: z.n);
+    if (a.startsWith('/')) return AudioSource.uri(Uri.file(a), tag: z.n);
+    return AudioSource.asset(a, tag: z.n);
   }
 
   /// تشغيل عنصر من قائمة (القائمة المصفّاة حاليًا)
@@ -56,7 +66,7 @@ class PlayerService extends ChangeNotifier {
     notifyListeners();
     try {
       await _player.setAudioSource(
-        AudioSource.asset(list[index].asset, tag: list[index].n),
+        _sourceOf(list[index]),
         initialPosition: startAt,
       );
       notifyListeners(); // تحديث الاسم بعد جهوزية الصوت الجديد

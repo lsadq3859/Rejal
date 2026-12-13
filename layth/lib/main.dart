@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/home_screen.dart';
+import 'services/catalog_service.dart';
 import 'services/prefs_service.dart';
 import 'theme/app_theme.dart';
 
@@ -15,6 +16,7 @@ void main() async {
     systemNavigationBarIconBrightness: Brightness.light,
   ));
   await PrefsService.init();
+  await CatalogService.instance.load();
   runApp(const LaythApp());
 }
 
@@ -24,7 +26,7 @@ class LaythApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'زوامل الليث',
+      title: 'صوت الليث',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       locale: const Locale('ar'),

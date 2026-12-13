@@ -1,7 +1,7 @@
 /// ثوابت التطبيق — عدّلها من هنا.
 class AppConfig {
-  static const appName = 'زوامل الليث';
-  static const appVersion = 'v1.0.0';
+  static const appName = 'صوت الليث';
+  static const appVersion = 'v3.3.0';
 
   /// الإعداد والتطوير
   static const credits = 'إعداد وتطوير صادق الظاهري';
@@ -11,5 +11,10 @@ class AppConfig {
 
   /// نص المشاركة عند «مشاركة التطبيق»
   static const shareText =
-      'استمع لزوامل المنشد عيسى الليث كاملة وبدون إنترنت — تطبيق «زوامل الليث»!';
+      'استمع لزوامل المنشد عيسى الليث كاملة وبدون إنترنت — تطبيق «صوت الليث»!';
+
+  /// قائمة الزوامل الجديدة — تُحدَّث فور رفعها ودون إعادة بناء التطبيق،
+  /// ويصلها التطبيق تلقائياً عند توفر الإنترنت.
+  static const feedUrl =
+      'https://raw.githubusercontent.com/proassetssolutions-cpu/Rejal/main/layth/feed.json';
 }

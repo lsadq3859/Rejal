@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/player_service.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
+import '../widgets/bubbles.dart';
 
 class PlayerScreen extends StatelessWidget {
   const PlayerScreen({super.key});
@@ -81,7 +82,16 @@ class PlayerScreen extends StatelessWidget {
                   );
                 },
               ),
-              const Spacer(),
+              // فقاعات إيقاعية تنبض مع الصوت
+              const Expanded(
+                child: Center(
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: double.infinity,
+                    child: SoundBubbles(),
+                  ),
+                ),
+              ),
               // المؤشر
               StreamBuilder<Duration>(
                 stream: player.positionStream,

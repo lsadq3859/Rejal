@@ -1,10 +1,14 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
 import '../data/zawamil.dart';
+import '../services/catalog_service.dart';
+import '../services/io/io_helper.dart' as io;
 import '../services/player_service.dart';
 import '../services/prefs_service.dart';
+import '../services/sync_service.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
 import '../widgets/common.dart';
@@ -18,9 +22,32 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _cat = 'الكل';
   String _q = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    CatalogService.instance.list.addListener(_onCatalogChanged);
+    // تحديث تلقائي عند فتح التطبيق — ويصل الجديد فور توفر الإنترنت
+    WidgetsBinding.instance.addPostFrameCallback((_) => SyncService.autoSync());
+  }
+
+  void _onCatalogChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    CatalogService.instance.list.removeListener(_onCatalogChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) SyncService.autoSync();
+  }
 
   static const _cats = ['الكل', 'جديد', 'قديم', 'حماسي', 'ديني', 'المولد النبوي'];
 
@@ -33,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Zamil> get _filtered {
     final stored = _storedOf(_cat);
-    return zawamilList.where((z) {
+    return CatalogService.instance.list.value.where((z) {
       final okCat = _cat == 'الكل' || z.cat == stored;
       final okQ = _q.isEmpty || z.title.contains(_q);
       return okCat && okQ;
@@ -41,9 +68,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   int _countOf(String chip) {
-    if (chip == 'الكل') return zawamilList.length;
+    final all = CatalogService.instance.list.value;
+    if (chip == 'الكل') return all.length;
     final stored = _storedOf(chip);
-    return zawamilList.where((z) => z.cat == stored).length;
+    return all.where((z) => z.cat == stored).length;
   }
 
   void _open(Widget screen) {
@@ -350,7 +378,7 @@ class _CreditsFooter extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            'تطبيق زوامل الليث · ${AppConfig.appVersion}',
+            'تطبيق صوت الليث · ${AppConfig.appVersion}',
             textAlign: TextAlign.center,
             style: AppText.small,
           ),
@@ -372,7 +400,7 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('زوامل الليث',
+              Text('صوت الليث',
                   textAlign: TextAlign.right, style: AppText.screenTitle),
               const SizedBox(height: 4),
               Text(
@@ -384,6 +412,24 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
+        GestureDetector(
+          onTap: () => _showExtras(context),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: const BoxDecoration(
+              color: AppColors.green,
+              shape: BoxShape.circle,
+              boxShadow: [AppColors.cardShadow],
+            ),
+            child: const Icon(
+              Icons.add,
+              color: Color(0xFF0E1B2C),
+              size: 28,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
         GestureDetector(
           onTap: () => _showInfo(context),
           child: Container(
@@ -405,18 +451,133 @@ class _Header extends StatelessWidget {
     );
   }
 
+  /// ورقة الإضافات والتحديث: تحديث يدوي + إضافة من الجهاز
+  static void _showExtras(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SheetHandle(),
+            const SizedBox(height: 14),
+            Text('الإضافات والتحديث', style: AppText.section),
+            const SizedBox(height: 6),
+            Text(
+              'يتحدّث التطبيق تلقائياً عند فتح الإنترنت — أو حدّث الآن يدوياً.',
+              style: AppText.small,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                  [SyncService.busy, SyncService.status]),
+              builder: (context, _) {
+                final busy = SyncService.busy.value;
+                return _Tile(
+                  icon: Icons.cloud_sync_outlined,
+                  title: 'تحديث الآن من الإنترنت',
+                  subtitle: SyncService.status.value,
+                  busy: busy,
+                  onTap: busy
+                      ? null
+                      : () async {
+                          final n = await SyncService.sync();
+                          if (!sheetContext.mounted) return;
+                          ScaffoldMessenger.of(sheetContext).showSnackBar(
+                            SnackBar(
+                              content: Text(n > 0
+                                  ? 'تمت إضافة ${toAr(n)} زامل جديد ✓'
+                                  : SyncService.status.value),
+                            ),
+                          );
+                        },
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            _Tile(
+              icon: Icons.add_circle_outline,
+              title: 'إضافة زامل من جهازك',
+              subtitle: kIsWeb
+                  ? 'متاحة في نسخة الجوال'
+                  : 'اختر ملفاً صوتياً من جهازك',
+              onTap: kIsWeb
+                  ? null
+                  : () {
+                      Navigator.of(sheetContext).pop();
+                      _pickLocal(context);
+                    },
+            ),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// إضافة ملف صوتي من الجهاز إلى القائمة
+  static Future<void> _pickLocal(BuildContext context) async {
+    try {
+      final res = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+        withData: true,
+      );
+      final picked = res?.files.first;
+      if (picked == null) return;
+      String? path;
+      if (picked.bytes != null) {
+        final name = picked.name
+            .endsWith('.mp3') ? picked.name : '${picked.name}.mp3';
+        path = await io.saveBytes('local', name, picked.bytes!);
+      } else if (picked.path != null) {
+        path = picked.path;
+      }
+      if (path == null || path.isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذّر قراءة الملف')),
+          );
+        }
+        return;
+      }
+      final title = picked.name
+          .replaceAll(
+            RegExp(r'\.(mp3|m4a|wav|aac|ogg|flac)$', caseSensitive: false),
+            '',
+          )
+          .trim();
+      final date = DateTime.now().toIso8601String().substring(0, 10);
+      await CatalogService.instance.add(
+        Zamil(CatalogService.instance.reserveN(), title, 'جديد', date, path),
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تمت إضافة «$title» إلى القائمة ✓')),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّرت الإضافة — حاول مجدداً')),
+        );
+      }
+    }
+  }
+
   static void _showInfo(BuildContext context) {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('زوامل الليث'),
+        title: const Text('صوت الليث'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('الإصدار ${AppConfig.appVersion}'),
             const SizedBox(height: 6),
-            Text('زوامل المنشد عيسى الليث — تعمل بدون إنترنت.'),
+            Text('زوامل المنشد عيسى الليث — تعمل بدون إنترنت ويتحدّث تلقائياً عند الاتصال.'),
             const SizedBox(height: 6),
             Text(AppConfig.credits),
           ],
@@ -430,7 +591,7 @@ class _Header extends StatelessWidget {
           TextButton.icon(
             onPressed: () => openUrl(
               context,
-              'mailto:${AppConfig.contactEmail}?subject=${Uri.encodeComponent('تطبيق زوامل الليث')}',
+              'mailto:${AppConfig.contactEmail}?subject=${Uri.encodeComponent('تطبيق صوت الليث')}',
             ),
             icon: const Icon(Icons.mail_outline, size: 18),
             label: const Text('تواصل'),
@@ -501,8 +662,8 @@ class _HeroCard extends StatelessWidget {
                         color: AppColors.green,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text(
-                        '٢٧٣ زاملاً',
+                      child: Text(
+                        '${toAr(CatalogService.instance.list.value.length)} زاملاً',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -579,6 +740,80 @@ class _HeroCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// صف داخل ورقة الإضافات
+class _Tile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final bool busy;
+
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+    this.busy = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.pillBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: const BoxDecoration(
+                color: AppColors.cardSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: AppColors.greenDark, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppText.rowTitle),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: AppText.small, maxLines: 2),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            busy
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: AppColors.green,
+                    ),
+                  )
+                : Icon(
+                    onTap == null
+                        ? Icons.info_outline
+                        : Icons.chevron_left,
+                    color: AppColors.subtitle,
+                    size: 22,
+                  ),
+          ],
+        ),
       ),
     );
   }
