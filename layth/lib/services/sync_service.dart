@@ -62,6 +62,7 @@ class SyncService {
     busy.value = true;
     if (manual) status.value = 'جارٍ التحقق من الجديد…';
     var added = 0;
+    var invalid = 0;
     try {
       final resp = await http
           .get(Uri.parse(AppConfig.feedUrl))
@@ -88,14 +89,20 @@ class SyncService {
           };
           continue;
         }
-        if (parts.length < 3) continue;
+        if (parts.length < 3) {
+          // سطر بلا تنسيق (مثل عنوان فقط بدون رابط) — يُحسب لتحذير المالك.
+          invalid++;
+          continue;
+        }
         final title = parts[0].trim();
         final cat = _validCat(parts[1].trim());
         final url = _toDownloadUrl(parts[2].trim());
-        if (title.isEmpty || !url.startsWith('http')) continue;
+        if (title.isEmpty || !url.startsWith('http')) {
+          invalid++;
+          continue;
+        }
         if (seen.contains(title)) continue;
-        if (CatalogService.instance.containsTitle(title) ||
-            _similarTitle(title)) {
+        if (CatalogService.instance.isDuplicate(title)) {
           seen.add(title);
           continue;
         }
@@ -125,6 +132,10 @@ class SyncService {
       await _saveSeen(seen);
       await _applyAd(pendingAd);
       _lastSync = added > 0 ? 'الآن — وصل $added جديد' : 'الآن — لا جديد';
+      if (invalid > 0) {
+        _lastSync +=
+            ' — ⚠ $invalid سطر بدون تنسيق (العنوان | التصنيف | الرابط)';
+      }
       status.value = _lastSync;
     } catch (_) {
       if (manual) status.value = 'تعذّر التحقق — تحقق من الإنترنت';
@@ -196,20 +207,6 @@ class SyncService {
   static String _validCat(String c) {
     const allowed = {'جديد', 'قديم', 'حماس', 'ديني', 'مولد'};
     return allowed.contains(c) ? c : 'جديد';
-  }
-
-  /// عنوان مشابه لعنوان موجود في القائمة — يمنع تكرار الزامل نفسه
-  /// بصيغ مختلفة (مثل «بيننا الميدان» و«بيننا الميدان أداء»).
-  static bool _similarTitle(String t) {
-    if (t.length < 8) return false;
-    for (final z in CatalogService.instance.list.value) {
-      final b = z.title;
-      if ((t.length >= 8 || b.length >= 8) &&
-          (t.contains(b) || b.contains(t))) {
-        return true;
-      }
-    }
-    return false;
   }
 
   static String _today() {

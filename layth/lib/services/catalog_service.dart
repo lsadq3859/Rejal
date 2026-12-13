@@ -71,6 +71,20 @@ class CatalogService {
   bool containsTitle(String title) =>
       list.value.any((z) => z.title == title);
 
+  /// عنوان مكرّر: مطابق تماماً أو مشابه (يمنع إضافة الزامل نفسه بصيغ مختلفة)
+  bool isDuplicate(String title) {
+    final t = title.trim();
+    if (t.isEmpty) return false;
+    for (final z in list.value) {
+      final b = z.title;
+      if (b == t) return true;
+      if (t.length >= 8 && b.length >= 8 && (t.contains(b) || b.contains(t))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<void> _save() async {
     try {
       final p = await SharedPreferences.getInstance();

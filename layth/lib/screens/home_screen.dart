@@ -268,6 +268,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.terracotta.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.terracotta.withOpacity(0.4),
+                  ),
+                ),
+                child: Text(
+                  'مهم: قبل النشر تأكد أنك مسجّل باسم proassetssolutions-cpu في أعلى الصفحة — إن رأيت اسماً آخر فلا تنشر (ستذهب التعديلات لحساب آخر).',
+                  style: AppText.small.copyWith(color: AppColors.terracotta),
+                ),
+              ),
+              const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -1114,6 +1130,25 @@ class _Header extends StatelessWidget {
       if (results.isEmpty) return;
       final picked = results.first;
 
+      final title = picked.name
+          .replaceAll(
+            RegExp(r'\.(mp3|m4a|wav|aac|ogg|flac)$', caseSensitive: false),
+            '',
+          )
+          .trim();
+
+      // منع التكرار: لا يُضاف زامل موجود مسبقاً بنفس الاسم أو مشابهاً له.
+      if (CatalogService.instance.isDuplicate(title)) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('⚠ «$title» موجود مسبقاً في القائمة — لم تُضف'),
+            ),
+          );
+        }
+        return;
+      }
+
       final cat = await _askCategory(context);
       if (cat == null) {
         if (context.mounted) {
@@ -1134,12 +1169,6 @@ class _Header extends StatelessWidget {
         }
         return;
       }
-      final title = picked.name
-          .replaceAll(
-            RegExp(r'\.(mp3|m4a|wav|aac|ogg|flac)$', caseSensitive: false),
-            '',
-          )
-          .trim();
       final date = DateTime.now().toIso8601String().substring(0, 10);
       await CatalogService.instance.add(
         Zamil(CatalogService.instance.reserveN(), title, cat, date, path),
