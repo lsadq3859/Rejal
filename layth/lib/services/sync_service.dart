@@ -11,6 +11,7 @@ import 'io/io_helper.dart' as io;
 
 /// تحديث تلقائي: يقرأ قائمة الزوامل الجديدة (سطور بسيطة يضيفها المالك)
 /// ويحمّل الملفات الصوتية لتعمل بعد ذلك بدون إنترنت.
+/// ويقرأ سطر الإعلان (إعلان | النص | الصورة) ويعرضه في أول الشاشة للجميع.
 class SyncService {
   SyncService._();
 
@@ -20,10 +21,28 @@ class SyncService {
   /// آخر رسالة حالة للواجهة
   static final ValueNotifier<String> status = ValueNotifier('لم يُحدَّث بعد');
 
+  /// إعلان المالك المعروض في أول الشاشة (null = لا إعلان)
+  static final ValueNotifier<Map<String, String>?> ownerAd = ValueNotifier(null);
+
   static DateTime? _lastAttempt;
   static String _lastSync = 'لم يُحدَّث بعد';
 
   static const _idsKey = 'synced_ids';
+  static const _adKey = 'owner_ad';
+
+  /// استعادة آخر إعلان محفوظ — لتظهر الرسالة حتى بدون إنترنت.
+  static Future<void> restoreAd() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(_adKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        ownerAd.value =
+            decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
+      }
+    } catch (_) {}
+  }
 
   /// محاولة صامتة — عند فتح التطبيق، عند العودة إليه، ودوريًا وهو مفتوح.
   /// لا تُعيد المحاولة قبل مرور3 دقائق.
@@ -55,11 +74,20 @@ class SyncService {
       final seen = await _loadSeen();
 
       // سطور بسيطة: العنوان | التصنيف | الرابط  (تُتجاهل الأسطر الفارغة و #)
+      // سطر الإعلان: إعلان | النص | رابط الصورة
       final text = utf8.decode(resp.bodyBytes);
+      Map<String, String>? pendingAd;
       for (final raw in text.split('\n')) {
         final line = raw.trim();
         if (line.isEmpty || line.startsWith('#')) continue;
         final parts = line.split('|');
+        if (parts.isNotEmpty && parts[0].trim() == 'إعلان') {
+          pendingAd = {
+            't': parts.length > 1 ? parts[1].trim() : '',
+            'i': parts.length > 2 ? _toDownloadUrl(parts[2].trim()) : '',
+          };
+          continue;
+        }
         if (parts.length < 3) continue;
         final title = parts[0].trim();
         final cat = _validCat(parts[1].trim());
@@ -94,6 +122,7 @@ class SyncService {
         added++;
       }
       await _saveSeen(seen);
+      await _applyAd(pendingAd);
       _lastSync = added > 0 ? 'الآن — وصل $added جديد' : 'الآن — لا جديد';
       status.value = _lastSync;
     } catch (_) {
@@ -105,6 +134,24 @@ class SyncService {
   }
 
   static String get lastSync => _lastSync;
+
+  /// تحديث الإعلان من سطر المالك (أو إزالته إن حُذف السطر).
+  static Future<void> _applyAd(Map<String, String>? ad) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final has = ad != null &&
+          ((ad['t'] ?? '').isNotEmpty || (ad['i'] ?? '').isNotEmpty);
+      if (!has) {
+        if (ownerAd.value != null) {
+          ownerAd.value = null;
+          await p.remove(_adKey);
+        }
+        return;
+      }
+      ownerAd.value = ad;
+      await p.setString(_adKey, jsonEncode(ad));
+    } catch (_) {}
+  }
 
   /// يقبل رابط درايف العادي أو رابط التحميل المباشر.
   static String _toDownloadUrl(String url) {

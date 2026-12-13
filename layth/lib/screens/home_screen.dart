@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
@@ -36,6 +37,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     CatalogService.instance.list.addListener(_onCatalogChanged);
+    // استعادة إعلان المالك المحفوظ — يظهر فوراً حتى بدون إنترنت
+    SyncService.restoreAd();
     // تحديث تلقائي عند فتح التطبيق — ويصل الجديد فور توفر الإنترنت
     WidgetsBinding.instance.addPostFrameCallback((_) => SyncService.autoSync());
     // وفحص دوري كل3 دقائق وهو مفتوح
@@ -71,11 +74,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   List<Zamil> get _filtered {
     final stored = _storedOf(_cat);
-    return CatalogService.instance.list.value.where((z) {
+    final out = CatalogService.instance.list.value.where((z) {
       final okCat = _cat == 'الكل' || z.cat == stored;
       final okQ = _q.isEmpty || z.title.contains(_q);
       return okCat && okQ;
     }).toList();
+    if (_cat != 'جديد') return out;
+    // في «جديد»: الإضافات (الأحدث إضافةً أولاً) ثم الباقي حسب التاريخ
+    final extraNs = CatalogService.instance.extras.map((z) => z.n).toSet();
+    final extras = out.where((z) => extraNs.contains(z.n)).toList().reversed;
+    final base = out.where((z) => !extraNs.contains(z.n)).toList()
+      ..sort((a, b) {
+        final d = b.date.compareTo(a.date);
+        return d != 0 ? d : b.n.compareTo(a.n);
+      });
+    return [...extras, ...base];
   }
 
   int _countOf(String chip) {
@@ -97,6 +110,330 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _open(const PlayerScreen());
   }
 
+  // ================= لوحة المالك (مخفية عن غيره) =================
+
+  /// دخول لوحة المالك: ضغط مطوّل على سطر التذييل ثم إدخال الرمز.
+  Future<void> _ownerGate() async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('دخول المالك 🔒'),
+        content: TextField(
+          controller: ctrl,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          maxLength: 8,
+          decoration: const InputDecoration(
+            labelText: 'رمز الدخول',
+            counterText: '',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('دخول'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (ctrl.text.trim() != '1448') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رمز غير صحيح')),
+      );
+      return;
+    }
+    _showOwnerSheet();
+  }
+
+  /// نافذة المالك: تأليف الإعلان (نص + صورة) ونشره للجميع.
+  void _showOwnerSheet() {
+    final ad = SyncService.ownerAd.value ?? const <String, String>{};
+    final textCtrl = TextEditingController(text: ad['t'] ?? '');
+    final imgCtrl = TextEditingController(text: ad['i'] ?? '');
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          24 + MediaQuery.of(ctx).viewInsets.bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Icon(Icons.admin_panel_settings,
+                      color: AppColors.terracotta, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('لوحة المالك — صلاحياتك وحدك',
+                        style: AppText.section),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(ctx),
+                    child: const Icon(Icons.close,
+                        color: AppColors.subtitle, size: 22),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                height: 1,
+                decoration: BoxDecoration(
+                  color: AppColors.pillBorder,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('إعلان جديد (نص + صورة)',
+                  style: AppText.rowTitle.copyWith(
+                    color: AppColors.terracotta,
+                  )),
+              const SizedBox(height: 10),
+              TextField(
+                controller: textCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'نص الإعلان',
+                  hintText: 'مثال: ترقبوا جديد الليث',
+                  filled: true,
+                  fillColor: AppColors.cardSoft,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: imgCtrl,
+                decoration: InputDecoration(
+                  labelText: 'رابط الصورة (اختياري)',
+                  hintText: 'رابط مباشر أو رابط درايف',
+                  filled: true,
+                  fillColor: AppColors.cardSoft,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    foregroundColor: const Color(0xFF0E1B2C),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.content_copy, size: 18),
+                  label: const Text(
+                    'نسخ سطر الإعلان',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  onPressed: () async {
+                    final line =
+                        'إعلان | ${textCtrl.text.trim()} | ${imgCtrl.text.trim()}';
+                    await Clipboard.setData(ClipboardData(text: line));
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'تم النسخ ✓ الصقه في صفحة النشر ثم اضغط Commit',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.green,
+                    side: const BorderSide(color: AppColors.green),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: const Text('فتح صفحة النشر على GitHub'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    openUrl(
+                      context,
+                      'https://github.com/proassetssolutions-cpu/Rejal/edit/main/layth/feed.txt',
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                height: 1,
+                decoration: const BoxDecoration(color: AppColors.pillBorder),
+              ),
+              const SizedBox(height: 14),
+              Text('إضافة زامل جديد للجميع', style: AppText.rowTitle),
+              const SizedBox(height: 6),
+              Text(
+                'في الصفحة نفسها، الصق سطرًا بالشكل:',
+                style: AppText.small,
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.cardSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'العنوان | التصنيف | رابط الملف',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontSize: 13.5,
+                    color: AppColors.title,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'التصنيفات: جديد · قديم · حماسي · ديني · مولد — ثم Commit، وسيصل للجميع عند فتحهم للتطبيق.',
+                style: AppText.small,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'الإعلان يظهر في أول الشاشة للجميع — لتعطيله احذف سطره من الصفحة.',
+                style: AppText.small.copyWith(color: AppColors.subtitle),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ================= الإعلان في أول الشاشة =================
+
+  Widget _adBanner() => const _AdBanner();
+
+  // ================= شريط «وصل حديثاً» =================
+
+  Widget _recentStrip() {
+    final extras = CatalogService.instance.extras.reversed.take(6).toList();
+    if (extras.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Text(
+                'وصل حديثاً ✨',
+                style: AppText.rowTitle.copyWith(color: AppColors.greenDark),
+              ),
+              const Spacer(),
+              Text('الأحدث أولاً', style: AppText.small),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: extras.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (ctx, i) {
+                final z = extras[i];
+                return GestureDetector(
+                  onTap: () {
+                    final all = CatalogService.instance.list.value;
+                    final idx = all.indexWhere((x) => x.n == z.n);
+                    if (idx >= 0) {
+                      PlayerService.instance.playList(all, idx);
+                    }
+                  },
+                  child: Container(
+                    width: 168,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.green, width: 1.2),
+                      boxShadow: const [AppColors.softShadow],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.music_note,
+                            color: AppColors.greenDark, size: 18),
+                        const Spacer(),
+                        Text(
+                          z.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.title,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.green,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'جديد ✨',
+                            style: TextStyle(
+                              fontFamily: 'Tajawal',
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0E1B2C),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _filtered;
@@ -109,8 +446,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
                 children: [
+                  _adBanner(),
                   const _Header(),
                   const SizedBox(height: 14),
+                  _recentStrip(),
                   _HeroCard(onResume: _resume),
                   const SizedBox(height: 20),
                   // ---------- البحث ----------
@@ -234,7 +573,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                       itemCount: list.length + 1,
                       itemBuilder: (context, i) {
-                        if (i == list.length) return const _CreditsFooter();
+                        if (i == list.length) {
+                          return _CreditsFooter(onOwner: _ownerGate);
+                        }
                         return _TrackRow(zamil: list[i], list: list, index: i);
                       },
                     ),
@@ -255,6 +596,141 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
+/// إعلان المالك في أول الشاشة — نص (+ صورة اختيارية) مع زر إخفاء.
+class _AdBanner extends StatefulWidget {
+  const _AdBanner();
+
+  @override
+  State<_AdBanner> createState() => _AdBannerState();
+}
+
+class _AdBannerState extends State<_AdBanner> {
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Map<String, String>?>(
+      valueListenable: SyncService.ownerAd,
+      builder: (context, ad, _) {
+        if (ad == null) return const SizedBox.shrink();
+        final t = (ad['t'] ?? '').trim();
+        final img = (ad['i'] ?? '').trim();
+        if (t.isEmpty && img.isEmpty) return const SizedBox.shrink();
+        final key = '$t|$img';
+        if (PrefsService.adDismissed == key) return const SizedBox.shrink();
+        return GestureDetector(
+          onTap: img.isEmpty ? null : () => _showFull(context, img),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [AppColors.heroStart, AppColors.heroEnd],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.terracotta, width: 1.4),
+              boxShadow: const [AppColors.softShadow],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (img.isNotEmpty)
+                  GestureDetector(
+                    onTap: () => _showFull(context, img),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        img,
+                        width: 58,
+                        height: 58,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 58,
+                          height: 58,
+                          color: AppColors.cardSoft,
+                          child: const Icon(Icons.campaign,
+                              color: AppColors.terracotta),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (img.isNotEmpty) const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.campaign,
+                              color: AppColors.terracotta, size: 15),
+                          const SizedBox(width: 5),
+                          Text(
+                            'إعلان',
+                            style: TextStyle(
+                              fontFamily: 'Tajawal',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.terracotta,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        t,
+                        style: const TextStyle(
+                          fontFamily: 'ArefRuqaa',
+                          fontSize: 17,
+                          color: Colors.white,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () async {
+                    await PrefsService.setAdDismissed(key);
+                    if (mounted) setState(() {});
+                  },
+                  child: const Icon(Icons.close,
+                      color: Colors.white70, size: 18),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showFull(BuildContext context, String url) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black87,
+        child: GestureDetector(
+          onTap: () => Navigator.pop(ctx),
+          child: InteractiveViewer(
+            maxScale: 4,
+            child: Image.network(
+              url,
+              errorBuilder: (_, __, ___) => const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'تعذّر تحميل الصورة',
+                  style: TextStyle(color: Colors.white, fontFamily: 'Tajawal'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// صف زامل واحد
 class _TrackRow extends StatelessWidget {
   final Zamil zamil;
@@ -266,6 +742,7 @@ class _TrackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final player = PlayerService.instance;
+    final isExtra = CatalogService.instance.extras.any((e) => e.n == zamil.n);
     return ListenableBuilder(
       listenable: player,
       builder: (context, _) {
@@ -287,7 +764,11 @@ class _TrackRow extends StatelessWidget {
               color: active ? AppColors.cardSoft : AppColors.card,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: active ? AppColors.green : Colors.transparent,
+                color: active
+                    ? AppColors.green
+                    : isExtra
+                        ? AppColors.terracotta.withOpacity(0.65)
+                        : Colors.transparent,
                 width: 1.2,
               ),
             ),
@@ -300,8 +781,13 @@ class _TrackRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: active
                         ? AppColors.green
-                        : AppColors.heroStart,
+                        : isExtra
+                            ? AppColors.terracotta.withOpacity(0.18)
+                            : AppColors.heroStart,
                     shape: BoxShape.circle,
+                    border: isExtra && !active
+                        ? Border.all(color: AppColors.terracotta, width: 1.2)
+                        : null,
                   ),
                   child: playing
                       ? const Icon(Icons.pause,
@@ -312,8 +798,11 @@ class _TrackRow extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             fontFamily: 'Tajawal',
                             fontSize: 13.5,
-                            color:
-                                active ? const Color(0xFF0E1B2C) : AppColors.greenDark,
+                            color: isExtra && !active
+                                ? AppColors.terracotta
+                                : active
+                                    ? const Color(0xFF0E1B2C)
+                                    : AppColors.greenDark,
                           ),
                         ),
                 ),
@@ -335,6 +824,33 @@ class _TrackRow extends StatelessWidget {
                         textAlign: TextAlign.right,
                         style: AppText.small,
                       ),
+                      if (isExtra) ...[
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.terracotta.withOpacity(0.16),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppColors.terracotta.withOpacity(0.5),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: const Text(
+                              'جديد ✨',
+                              style: TextStyle(
+                                fontFamily: 'Tajawal',
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.terracotta,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -353,10 +869,10 @@ class _TrackRow extends StatelessWidget {
   }
 }
 
-
-/// تذييل: إعداد وتطوير صادق الظاهري
+/// تذييل: إعداد وتطوير صادق الظاهري (ضغط مطوّل = لوحة المالك)
 class _CreditsFooter extends StatelessWidget {
-  const _CreditsFooter();
+  final VoidCallback onOwner;
+  const _CreditsFooter({required this.onOwner});
 
   @override
   Widget build(BuildContext context) {
@@ -377,14 +893,17 @@ class _CreditsFooter extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'إعداد وتطوير صادق الظاهري',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.greenDark,
-              fontFamily: 'Tajawal',
+          GestureDetector(
+            onLongPress: onOwner,
+            child: const Text(
+              'إعداد وتطوير صادق الظاهري',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.greenDark,
+                fontFamily: 'Tajawal',
+              ),
             ),
           ),
           const SizedBox(height: 3),
@@ -528,12 +1047,82 @@ class _Header extends StatelessWidget {
     );
   }
 
-  /// إضافة ملف صوتي من الجهاز إلى القائمة
+  static String _catValue(String chip) => switch (chip) {
+        'حماسي' => 'حماس',
+        'المولد النبوي' => 'مولد',
+        _ => chip,
+      };
+
+  /// اختيار تصنيف الزامل قبل حفظه — إلزامي.
+  static Future<String?> _askCategory(BuildContext context) {
+    const chips = ['قديم', 'جديد', 'حماسي', 'ديني', 'المولد النبوي'];
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تصنيف الزامل'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('اختر تصنيفًا للزامل الجديد:', style: AppText.small),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: chips
+                  .map(
+                    (c) => GestureDetector(
+                      onTap: () => Navigator.pop(ctx, _catValue(c)),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardSoft,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.pillBorder),
+                        ),
+                        child: Text(
+                          c,
+                          style: const TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.title,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, null),
+            child: const Text('إلغاء'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// إضافة ملف صوتي من الجهاز إلى القائمة — يُسأل أولاً عن التصنيف.
   static Future<void> _pickLocal(BuildContext context) async {
     try {
       final results = await FilePicker.pickFiles(type: FileType.audio);
       if (results.isEmpty) return;
       final picked = results.first;
+
+      final cat = await _askCategory(context);
+      if (cat == null) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('لم يُضف الزامل — اختر تصنيفًا أولاً')),
+          );
+        }
+        return;
+      }
 
       final bytes = await picked.readAsBytes();
       final path = await io.saveBytes('local', picked.name, bytes);
@@ -553,11 +1142,11 @@ class _Header extends StatelessWidget {
           .trim();
       final date = DateTime.now().toIso8601String().substring(0, 10);
       await CatalogService.instance.add(
-        Zamil(CatalogService.instance.reserveN(), title, 'جديد', date, path),
+        Zamil(CatalogService.instance.reserveN(), title, cat, date, path),
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تمت إضافة «$title» إلى القائمة ✓')),
+          SnackBar(content: Text('تمت إضافة «$title» ✓ تصنيف: $cat')),
         );
       }
     } catch (_) {
@@ -668,7 +1257,7 @@ class _HeroCard extends StatelessWidget {
                       ),
                       child: Text(
                         '${toAr(CatalogService.instance.list.value.length)} زاملاً',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF0E1B2C),

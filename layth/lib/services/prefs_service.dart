@@ -22,6 +22,13 @@ class PrefsService {
     await _p.setInt('last_pos', posMs);
   }
 
+  // ---------- إعلان المالك ----------
+  /// مفتار الإعلان المخفي مؤقتاً (نص + صورة) — لا يُخفى إلا هذا الإعلان.
+  static String get adDismissed => _p.getString('ad_dismissed') ?? '';
+
+  static Future<void> setAdDismissed(String value) =>
+      _p.setString('ad_dismissed', value);
+
   // ---------- اللغة ----------
   static Future<void> setLanguage(String value) async {
     language.value = value;
