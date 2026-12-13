@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -520,24 +521,16 @@ class _Header extends StatelessWidget {
   /// إضافة ملف صوتي من الجهاز إلى القائمة
   static Future<void> _pickLocal(BuildContext context) async {
     try {
-      final res = await FilePicker.platform.pickFiles(
-        type: FileType.audio,
-        withData: true,
-      );
-      final picked = res?.files.first;
-      if (picked == null) return;
-      String? path;
-      if (picked.bytes != null) {
-        final name = picked.name
-            .endsWith('.mp3') ? picked.name : '${picked.name}.mp3';
-        path = await io.saveBytes('local', name, picked.bytes!);
-      } else if (picked.path != null) {
-        path = picked.path;
-      }
-      if (path == null || path.isEmpty) {
+      final results = await FilePicker.pickFiles(type: FileType.audio);
+      if (results.isEmpty) return;
+      final picked = results.first;
+
+      final bytes = await picked.readAsBytes();
+      final path = await io.saveBytes('local', picked.name, bytes);
+      if (path.isEmpty) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذّر قراءة الملف')),
+            const SnackBar(content: Text('تعذّر حفظ الملف')),
           );
         }
         return;
@@ -584,7 +577,8 @@ class _Header extends StatelessWidget {
         ),
         actions: [
           TextButton.icon(
-            onPressed: () => Share.share(AppConfig.shareText),
+            onPressed: () =>
+                SharePlus.instance.share(ShareParams(text: AppConfig.shareText)),
             icon: const Icon(Icons.share, size: 18),
             label: const Text('مشاركة'),
           ),
