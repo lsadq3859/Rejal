@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +29,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _cat = 'الكل';
   String _q = '';
 
+  Timer? _syncTimer;
+
   @override
   void initState() {
     super.initState();
@@ -34,12 +38,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     CatalogService.instance.list.addListener(_onCatalogChanged);
     // تحديث تلقائي عند فتح التطبيق — ويصل الجديد فور توفر الإنترنت
     WidgetsBinding.instance.addPostFrameCallback((_) => SyncService.autoSync());
+    // وفحص دوري كل3 دقائق وهو مفتوح
+    _syncTimer = Timer.periodic(
+      const Duration(minutes: 3),
+      (_) => SyncService.autoSync(),
+    );
   }
 
   void _onCatalogChanged() => setState(() {});
 
   @override
   void dispose() {
+    _syncTimer?.cancel();
     CatalogService.instance.list.removeListener(_onCatalogChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -503,7 +513,7 @@ class _Header extends StatelessWidget {
               title: 'إضافة زامل من جهازك',
               subtitle: kIsWeb
                   ? 'متاحة في نسخة الجوال'
-                  : 'اختر ملفاً صوتياً من جهازك',
+                  : 'محلي على جهازك فقط — لا يظهر لغيرك',
               onTap: kIsWeb
                   ? null
                   : () {

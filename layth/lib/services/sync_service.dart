@@ -9,7 +9,7 @@ import '../data/zawamil.dart';
 import 'catalog_service.dart';
 import 'io/io_helper.dart' as io;
 
-/// تحديث تلقائي: يجلب قائمة الزوامل الجديدة فور توفر الإنترنت
+/// تحديث تلقائي: يقرأ قائمة الزوامل الجديدة (سطور بسيطة يضيفها المالك)
 /// ويحمّل الملفات الصوتية لتعمل بعد ذلك بدون إنترنت.
 class SyncService {
   SyncService._();
@@ -25,13 +25,13 @@ class SyncService {
 
   static const _idsKey = 'synced_ids';
 
-  /// محاولة صامتة — تُستدعى عند فتح التطبيق وعند العودة إليه مع النت.
-  /// لا تُعيد المحاولة قبل مرور15 دقيقة.
+  /// محاولة صامتة — عند فتح التطبيق، عند العودة إليه، ودوريًا وهو مفتوح.
+  /// لا تُعيد المحاولة قبل مرور3 دقائق.
   static Future<void> autoSync() async {
     if (busy.value) return;
     if (_lastAttempt != null &&
         DateTime.now().difference(_lastAttempt!) <
-            const Duration(minutes: 15)) {
+            const Duration(minutes: 3)) {
       return;
     }
     await sync(manual: false);
@@ -52,19 +52,22 @@ class SyncService {
         return 0;
       }
       _lastAttempt = DateTime.now();
-      final feed = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-      final tracks = (feed['tracks'] as List?) ?? const [];
       final seen = await _loadSeen();
 
-      for (final t in tracks) {
-        final m = t as Map<String, dynamic>;
-        final id = (m['id'] ?? '').toString();
-        final url = (m['url'] ?? '').toString();
-        final title = (m['title'] ?? '').toString().trim();
-        if (id.isEmpty || url.isEmpty || title.isEmpty) continue;
-        if (seen.contains(id)) continue;
+      // سطور بسيطة: العنوان | التصنيف | الرابط  (تُتجاهل الأسطر الفارغة و #)
+      final text = utf8.decode(resp.bodyBytes);
+      for (final raw in text.split('\n')) {
+        final line = raw.trim();
+        if (line.isEmpty || line.startsWith('#')) continue;
+        final parts = line.split('|');
+        if (parts.length < 3) continue;
+        final title = parts[0].trim();
+        final cat = _validCat(parts[1].trim());
+        final url = _toDownloadUrl(parts[2].trim());
+        if (title.isEmpty || !url.startsWith('http')) continue;
+        if (seen.contains(title)) continue;
         if (CatalogService.instance.containsTitle(title)) {
-          seen.add(id);
+          seen.add(title);
           continue;
         }
 
@@ -74,23 +77,20 @@ class SyncService {
           if (manual) status.value = 'جارٍ تحميل «$title»…';
           final bytes = await _fetchBytes(url);
           if (bytes == null) continue;
-          final path = await io.saveBytes('remote', '$id.mp3', bytes);
+          final path = await io.saveBytes(
+              'remote', '${DateTime.now().millisecondsSinceEpoch}.mp3', bytes);
           if (path.isEmpty) continue;
           asset = path;
         }
 
-        final cat = _validCat((m['cat'] ?? 'جديد').toString());
-        final date = (m['date'] ?? '').toString().isEmpty
-            ? _today()
-            : (m['date'] as String);
         await CatalogService.instance.add(Zamil(
           CatalogService.instance.reserveN(),
           title,
           cat,
-          date,
+          _today(),
           asset,
         ));
-        seen.add(id);
+        seen.add(title);
         added++;
       }
       await _saveSeen(seen);
@@ -106,10 +106,19 @@ class SyncService {
 
   static String get lastSync => _lastSync;
 
+  /// يقبل رابط درايف العادي أو رابط التحميل المباشر.
+  static String _toDownloadUrl(String url) {
+    final m = RegExp(r'drive\.google\.com/file/d/([-\w]+)').firstMatch(url);
+    if (m != null) {
+      return 'https://drive.usercontent.google.com/download?id=${m.group(1)}&export=download';
+    }
+    return url;
+  }
+
   static Future<List<int>?> _fetchBytes(String url) async {
     try {
       final resp = await http.get(Uri.parse(url)).timeout(
-            const Duration(minutes: 2),
+            const Duration(minutes: 3),
           );
       if (resp.statusCode != 200) return null;
       return resp.bodyBytes;

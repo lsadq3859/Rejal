@@ -13,8 +13,8 @@ class AppConfig {
   static const shareText =
       'استمع لزوامل المنشد عيسى الليث كاملة وبدون إنترنت — تطبيق «صوت الليث»!';
 
-  /// قائمة الزوامل الجديدة — تُحدَّث فور رفعها ودون إعادة بناء التطبيق،
-  /// ويصلها التطبيق تلقائياً عند توفر الإنترنت.
+  /// قائمة الزوامل الجديدة — سطور بسيطة يضيفها المالك بنفسه من الجوال أو الحاسوب،
+  /// تُنشر فور حفظها ويصلها التطبيق تلقائياً عند توفر الإنترنت.
   static const feedUrl =
-      'https://raw.githubusercontent.com/proassetssolutions-cpu/Rejal/main/layth/feed.json';
+      'https://raw.githubusercontent.com/proassetssolutions-cpu/Rejal/main/layth/feed.txt';
 }
