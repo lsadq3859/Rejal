@@ -1,0 +1,34 @@
+name: sync-new-zawamil
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Import new zawamil of عيسى الليث
+        run: python scripts/sync_mmy.py
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- layth/feed.txt layth/imported_mmy.txt; then
+            echo "لا جديد"
+          else
+            git config user.name "zawamil-sync"
+            git config user.email "zawamil-sync@users.noreply.github.com"
+            git add layth/feed.txt layth/imported_mmy.txt
+            git commit -m "[skip ci] auto: استيراد زوامل جديدة للقائمة"
+            git push
+          fi
