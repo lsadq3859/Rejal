@@ -4,7 +4,5 @@
 # التصنيف أحد هذه فقط: جديد | قديم | حماسي | ديني | مولد
 # ارفع الصوت أولاً إلى مجلد التطبيق في درايف ثم انسخ رابط الملف والصقه هنا.
 # (يُقبل رابط drive.google.com/FileId أو رابط التحميل المباشر)
-# مثال:
-إعلان | صوت الليث صوت العزة والكرامة |
-إعلان |جديد الليث بيننا الميدان  | https://drive.google.com/file/d/16KdQnYgdwkgmS30gs9QMl2LBVqChovQ3/view?usp=drivesdk
-عنوان الزامل الجديد | بيننا الميدان  | https://drive.google.com/file/d/1FpfvqqUKdXtBGRhTCoIG1WReSRAlEjjW/view?usp=drivesdk
+# مثال:إعلان | صوت الليث صوت العزة والكرامة | رابط_صورة_الإعلان_هنا
+اسم_الزامل_الحقيقي | جديد | https://drive.google.com/file/d/16KdQnYgdwkgmS30gs9QML2LBVqChovQ3/view
