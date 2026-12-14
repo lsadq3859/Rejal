@@ -105,6 +105,22 @@ class CatalogService {
     list.value = List.unmodifiable([...zawamilList, ..._extras]);
   }
 
+  /// حذف إضافة من القائمة بأمر المالك (سطر: حذف | العنوان) — عن بُعد.
+  Future<bool> removeByTitle(String title) async {
+    final t = title.trim();
+    if (t.isEmpty) return false;
+    final before = _extras.length;
+    _extras.removeWhere((z) =>
+        z.title == t ||
+        (t.length >= 8 &&
+            z.title.length >= 8 &&
+            (z.title.contains(t) || t.contains(z.title))));
+    if (_extras.length == before) return false;
+    await _save();
+    _rebuild();
+    return true;
+  }
+
   /// الرقم التالي المتاح عند إضافة عنصر جديد
   int reserveN() => _nextN;
 

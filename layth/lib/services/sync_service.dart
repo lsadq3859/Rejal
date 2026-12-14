@@ -78,10 +78,20 @@ class SyncService {
       // سطر الإعلان: إعلان | النص | رابط الصورة
       final text = utf8.decode(resp.bodyBytes);
       Map<String, String>? pendingAd;
+      var removedCount = 0;
       for (final raw in text.split('\n')) {
         final line = raw.trim();
         if (line.isEmpty || line.startsWith('#')) continue;
         final parts = line.split('|');
+        if (parts.isNotEmpty && parts[0].trim() == 'حذف') {
+          // أمر مالك: حذف إضافة من كل الأجهزة (سطر ثابت في القائمة).
+          if (parts.length > 1) {
+            final ok = await CatalogService.instance
+                .removeByTitle(parts[1].trim());
+            if (ok) removedCount++;
+          }
+          continue;
+        }
         if (parts.isNotEmpty && parts[0].trim() == 'إعلان') {
           pendingAd = {
             't': parts.length > 1 ? parts[1].trim() : '',
@@ -135,6 +145,9 @@ class SyncService {
       if (invalid > 0) {
         _lastSync +=
             ' — ⚠ $invalid سطر بدون تنسيق (العنوان | التصنيف | الرابط)';
+      }
+      if (removedCount > 0) {
+        _lastSync += ' — تم حذف $removedCount من القائمة ✓';
       }
       status.value = _lastSync;
     } catch (_) {
