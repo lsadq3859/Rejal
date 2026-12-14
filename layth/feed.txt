@@ -5,4 +5,6 @@
 # ارفع الصوت أولاً إلى مجلد التطبيق في درايف ثم انسخ رابط الملف والصقه هنا.
 # (يُقبل رابط drive.google.com/FileId أو رابط التحميل المباشر)
 # مثال:
-إعلان | صوت الليث صوت العزة والكرامة | 
+إعلان | صوت الليث صوت العزة والكرامة |
+إعلان |جديد الليث بيننا الميدان  | https://drive.google.com/file/d/16KdQnYgdwkgmS30gs9QMl2LBVqChovQ3/view?usp=drivesdk
+عنوان الزامل الجديد | بيننا الميدان  | https://drive.google.com/file/d/1FpfvqqUKdXtBGRhTCoIG1WReSRAlEjjW/view?usp=drivesdk
